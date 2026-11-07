@@ -22,7 +22,7 @@ spark = (SparkSession.builder
          .getOrCreate())
 spark.sparkContext.setLogLevel("WARN")
 
-# Load data
+# Load data from US_Accidents_March23.csv
 
 df = spark.read.csv(CSV_PATH, header=True, inferSchema=True)
 df.cache()
