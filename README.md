@@ -1,0 +1,2 @@
+# A note to teammates working on this: 
+In order for the code to work, you must create a data folder at the root of the project with the US_Accidents_March23.csv file in said data folder locally. Github won't allow large files (such as the US_Accidents_March23.csv file) in repositories, so doing it this way bypasses that issue. There's also a .gitignore that ignores the data folder and its contents so this won't be an issue for you guys once you add the data folder and US_Accidents_March23.csv yourselves locally.
