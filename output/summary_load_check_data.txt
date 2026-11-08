@@ -1,0 +1,226 @@
+
+SUMMARY OF FINDINGS (for preprocessing)
+
+
+
+Dataset: US Accidents (2016-2023), 7,728,394 rows, 46 columns.
+Loaded into PySpark with inferred schema; all timestamps parsed successfully.
+
+1. Key fields for hotspot detection and clustering
+   - Start_Lat, Start_Lng, Start_Time, Severity: 0% missing.
+     No accident records need to be removed for missing location or time.
+   - Severity is imbalanced: Level 2 = 79.7%, Level 3 = 16.8%,
+     Level 4 = 2.7%, Level 1 = 0.9%. Average severity per grid cell will
+     cluster near 2.0; % of Severity 3-4 accidents may separate cells better.
+
+2. Missing values and how to handle them
+   - End_Lat/End_Lng (44.0%), Wind_Chill(F) (25.9%): drop columns.
+   - Precipitation(in) (28.5%): fill with state/month median. The overall
+     median is 0.0, so most missing values will effectively become 0.
+   - Wind_Speed(mph) (7.4%), Visibility, Humidity, Temperature (~2% each):
+     fill with state/month median.
+   - Weather_Condition (2.2%): assign to "Unknown" group.
+   - Full table: output/missing_values.csv
+
+3. Duplicates and how to handle them
+   - 541,603 records (7.0%) share the same Start_Time and coordinates,
+     likely the same accident reported by multiple sources. Remove them so
+     hotspot counts are not inflated.
+
+4. Invalid / unusual values and how to handle them
+   - Temperature > 130F or < -50F: 66 rows (max 207F, min -89F) -> remove.
+   - Wind speed > 200 mph: 34 rows (max 1,087 mph) -> remove.
+   - Visibility > 100 mi: 15 rows (max 140 mi) -> remove.
+   - Humidity out of range and negative durations: none found.
+   - Duration > 7 days: 6,825 rows. Kept, since duration is not used for
+     hotspots; filter before using duration in any analysis.
+
+5. Other findings that affect later steps
+   - Records grow from 411K (2016) to 1.76M (2022) because data sources
+     were added over time. 2023 only covers Jan-Mar (247K rows), so it should
+     be excluded from the year-over-year hotspot evaluation.
+   - CA has 22.5% of all records; CA, FL, and TX together have ~42%.
+     Nationwide top-10% hotspots will be dominated by these states unless
+     hotspots are ranked within each state or region.
+   - Weather_Condition has 145 distinct values. The top 25 (95%+ of
+     records) map cleanly into Clear, Cloudy, Rain, Snow/Ice, Fog, and Other.
+     "Thunder in the Vicinity" (17.6K) is grouped as Rain.
+
+6. Columns to drop
+   ID, End_Lat, End_Lng, Wind_Chill(F), Country, Turning_Loop (always False)
+
+
+END OF SUMMARY, full script output is below.
+
+Rows: 7,728,394    Columns: 46
+
+Schema for project:
+root
+ |-- ID: string (nullable = true)
+ |-- Source: string (nullable = true)
+ |-- Severity: integer (nullable = true)
+ |-- Start_Time: timestamp (nullable = true)
+ |-- End_Time: timestamp (nullable = true)
+ |-- Start_Lat: double (nullable = true)
+ |-- Start_Lng: double (nullable = true)
+ |-- End_Lat: double (nullable = true)
+ |-- End_Lng: double (nullable = true)
+ |-- Distance(mi): double (nullable = true)
+ |-- Description: string (nullable = true)
+ |-- Street: string (nullable = true)
+ |-- City: string (nullable = true)
+ |-- County: string (nullable = true)
+ |-- State: string (nullable = true)
+ |-- Zipcode: string (nullable = true)
+ |-- Country: string (nullable = true)
+ |-- Timezone: string (nullable = true)
+ |-- Airport_Code: string (nullable = true)
+ |-- Weather_Timestamp: timestamp (nullable = true)
+ |-- Temperature(F): double (nullable = true)
+ |-- Wind_Chill(F): double (nullable = true)
+ |-- Humidity(%): double (nullable = true)
+ |-- Pressure(in): double (nullable = true)
+ |-- Visibility(mi): double (nullable = true)
+ |-- Wind_Direction: string (nullable = true)
+ |-- Wind_Speed(mph): double (nullable = true)
+ |-- Precipitation(in): double (nullable = true)
+ |-- Weather_Condition: string (nullable = true)
+ |-- Amenity: boolean (nullable = true)
+ |-- Bump: boolean (nullable = true)
+ |-- Crossing: boolean (nullable = true)
+ |-- Give_Way: boolean (nullable = true)
+ |-- Junction: boolean (nullable = true)
+ |-- No_Exit: boolean (nullable = true)
+ |-- Railway: boolean (nullable = true)
+ |-- Roundabout: boolean (nullable = true)
+ |-- Station: boolean (nullable = true)
+ |-- Stop: boolean (nullable = true)
+ |-- Traffic_Calming: boolean (nullable = true)
+ |-- Traffic_Signal: boolean (nullable = true)
+ |-- Turning_Loop: boolean (nullable = true)
+ |-- Sunrise_Sunset: string (nullable = true)
+ |-- Civil_Twilight: string (nullable = true)
+ |-- Nautical_Twilight: string (nullable = true)
+ |-- Astronomical_Twilight: string (nullable = true)
+
+Missing values (columns with any missing):                                      
++---------------------+-------------+-----------+                               
+|column               |missing_count|missing_pct|
++---------------------+-------------+-----------+
+|End_Lat              |3402762      |44.03      |
+|End_Lng              |3402762      |44.03      |
+|Precipitation(in)    |2203586      |28.51      |
+|Wind_Chill(F)        |1999019      |25.87      |
+|Wind_Speed(mph)      |571233       |7.39       |
+|Visibility(mi)       |177098       |2.29       |
+|Wind_Direction       |175206       |2.27       |
+|Humidity(%)          |174144       |2.25       |
+|Weather_Condition    |173459       |2.24       |
+|Temperature(F)       |163853       |2.12       |
+|Pressure(in)         |140679       |1.82       |
+|Weather_Timestamp    |120228       |1.56       |
+|Sunrise_Sunset       |23246        |0.3        |
+|Civil_Twilight       |23246        |0.3        |
+|Nautical_Twilight    |23246        |0.3        |
+|Astronomical_Twilight|23246        |0.3        |
+|Airport_Code         |22635        |0.29       |
+|Street               |10869        |0.14       |
+|Timezone             |7808         |0.1        |
+|Zipcode              |1915         |0.02       |
+|Description          |5            |0.0        |
+|City                 |253          |0.0        |
++---------------------+-------------+-----------+
+
+Duplicate records (same Start_Time + coordinates): 541,603                      
+
+Summary statistics for numeric fields:
++-------+--------+--------------+-----------+--------------+---------------+-----------------+------------+
+|summary|Severity|Temperature(F)|Humidity(%)|Visibility(mi)|Wind_Speed(mph)|Precipitation(in)|Distance(mi)|
++-------+--------+--------------+-----------+--------------+---------------+-----------------+------------+
+|count  |7728394 |7564541       |7554250    |7551296       |7157161        |5524808          |7728394     |
+|min    |1       |-89.0         |1.0        |0.0           |0.0            |0.0              |0.0         |
+|25%    |2       |49.0          |48.0       |10.0          |4.6            |0.0              |0.0         |
+|50%    |2       |64.0          |67.0       |10.0          |7.0            |0.0              |0.03        |
+|75%    |2       |76.0          |84.0       |10.0          |10.4           |0.0              |0.464       |
+|max    |4       |207.0         |100.0      |140.0         |1087.0         |36.47            |441.75      |
++-------+--------+--------------+-----------+--------------+---------------+-----------------+------------+
+
+Unusual / impossible values:                                                    
+  Temperature > 130F or < -50F           66
+  Visibility > 100 mi                    15
+  Wind speed > 200 mph                   34
+  Humidity outside 0-100%                 0
+  Negative duration                       0                                     
+  Duration > 7 days                   6,825                                     
+  Start_Time failed to parse              0
+
+Severity distribution:
++--------+-------+-----+
+|Severity|  count|  pct|
++--------+-------+-----+
+|       1|  67366| 0.87|
+|       2|6156981|79.67|
+|       3|1299337|16.81|
+|       4| 204710| 2.65|
++--------+-------+-----+
+
+Accidents per year:
++----+-------+                                                                  
+|Year|  count|
++----+-------+
+|2016| 410821|
+|2017| 718093|
+|2018| 893426|
+|2019| 954303|
+|2020|1178913|
+|2021|1563753|
+|2022|1762452|
+|2023| 246633|
++----+-------+
+
+Top 10 states:
++-----+-------+                                                                 
+|State|  count|
++-----+-------+
+|   CA|1741433|
+|   FL| 880192|
+|   TX| 582837|
+|   SC| 382557|
+|   NY| 347960|
+|   NC| 338199|
+|   VA| 303301|
+|   PA| 296620|
+|   MN| 192084|
+|   OR| 179660|
++-----+-------+
+only showing top 10 rows
+Distinct Weather_Condition values: 145 (we'll group these into ~6)              
++-----------------------+-------+                                               
+|Weather_Condition      |count  |
++-----------------------+-------+
+|Fair                   |2560802|
+|Mostly Cloudy          |1016195|
+|Cloudy                 |817082 |
+|Clear                  |808743 |
+|Partly Cloudy          |698972 |
+|Overcast               |382866 |
+|Light Rain             |352957 |
+|Scattered Clouds       |204829 |
+|NULL                   |173459 |
+|Light Snow             |128680 |
+|Fog                    |99238  |
+|Rain                   |84331  |
+|Haze                   |76223  |
+|Fair / Windy           |35671  |
+|Heavy Rain             |32309  |
+|Light Drizzle          |22684  |
+|Thunder in the Vicinity|17611  |
+|Cloudy / Windy         |17035  |
+|T-Storm                |16810  |
+|Mostly Cloudy / Windy  |16508  |
+|Snow                   |15537  |
+|Thunder                |14202  |
+|Smoke                  |12668  |
+|Wintry Mix             |11703  |
++-----------------------+-------+
+only showing top 25 rows
