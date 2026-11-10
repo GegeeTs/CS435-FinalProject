@@ -1,1 +1,15 @@
-data/
+# Ignore all data except the sample
+data/*
+!data/sample_accidents.csv
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Local environment files
+.env
+.env.*
