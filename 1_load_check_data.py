@@ -12,13 +12,11 @@ import csv
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else "data/US_Accidents_March23.csv"
+CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else "/US_Accidents_March23.csv"
 OUT_DIR = "output"
 
 spark = (SparkSession.builder
          .appName("AccidentHotspots-Explore")
-         .master("local[*]")                 
-         .config("spark.driver.memory", "4g")
          .getOrCreate())
 spark.sparkContext.setLogLevel("WARN")
 
