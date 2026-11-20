@@ -29,7 +29,7 @@ from pyspark.sql import functions as F
 IN_PATH = sys.argv[1] if len(sys.argv) > 1 else "/accidents_clean.parquet"
 OUT_PATH = sys.argv[2] if len(sys.argv) > 2 else "/accidents_grid.parquet"
 CELL_SIZE = float(sys.argv[3]) if len(sys.argv) > 3 else 0.1   # degrees; 0.1 is about 11 km north-south
-CELLS_PATH = "/grid_cells.parquet"
+CELLS_PATH = sys.argv[4] if len(sys.argv) > 4 else "/grid_cells.parquet"
 
 spark = (SparkSession.builder
          .appName("AccidentHotspots-Grid")
