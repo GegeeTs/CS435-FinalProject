@@ -7,11 +7,10 @@ Reads the cleaned data from Task 2 and adds a grid cell to every accident, so la
 To run this file on cluster:
 Run 2_clean_data.py first so /accidents_clean.parquet exists
 
-run spark-submit --master spark://<your master node name>:<your port number> grid.py
+run spark-submit --master spark://<your master node name>:<your port number> 3_grid.py
 
-
-Optional arguments (in order): input path, output path, cell size in degrees
-    spark-submit ... 3_grid_cells.py /accidents_clean.parquet /accidents_grid.parquet 0.1
+Optional arguments (in order): input path, output path, cell size in degrees, grid cells output path
+    spark-submit ... 3_grid.py /accidents_clean.parquet /accidents_grid.parquet 0.1 /grid_cells.parquet
 
 Output:
     /accidents_grid.parquet/    every cleaned accident + its grid cell, partitioned by State and Year
