@@ -5,7 +5,7 @@ Reads the gridded data from Task 3 and, for every grid cell, calculates accident
 and weather-related statistics. Then ranks cells by accident count and flags the top 10% as hotspots.
 
 To run this file on cluster:
-Run 3_grid_cells.py first so /accidents_grid.parquet exists
+Run 3_grid.py first so /accidents_grid.parquet exists
 
     spark-submit --master spark://<your master node name>:<your port number> 4_cell_stats.py
 
