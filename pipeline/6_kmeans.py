@@ -6,12 +6,12 @@ Reads the prepared features from the K-Means prep step, fits K-Means for a range
 the Silhouette Score, then refits the chosen k and describes each cluster.
 
 To run this file on cluster:
-Run 5_kmeans_setup.py first so /kmeans_features.parquet exists
+Run pipeline/5_kmeans_setup.py first so /kmeans_features.parquet exists
 
-    spark-submit --master spark://<your master node name>:<your port number> 6_kmeans.py
+    spark-submit --master spark://<your master node name>:<your port number> pipeline/6_kmeans.py
 
 Optional arguments (in order): input path, output path, k range to test, k to use
-    spark-submit ... 6_kmeans.py /kmeans_features.parquet /cell_clusters.parquet 2-10 4
+    spark-submit --master spark://YOUR_MASTER_HOST:YOUR_MASTER_PORT pipeline/6_kmeans.py /kmeans_features.parquet /cell_clusters.parquet 2-10 4
 If the last argument is left out, the k with the best Silhouette Score is used.
 
 Output:

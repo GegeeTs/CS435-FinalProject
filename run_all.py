@@ -114,9 +114,9 @@ for num, name, script, script_args in STEPS:
     if num < args.start:
         print(f"--- {num}. {name} (skipped)")
         continue
-    script_path = ROOT / script
+    script_path = ROOT / "pipeline" / script
     if not script_path.exists():
-        sys.exit(f"Can't find {script} in {ROOT}")
+        sys.exit(f"Can't find pipeline script: {script_path}")
     print(f"\n=== {num}. {name} ({script}) ===", flush=True)
     cmd = [spark_submit, "--master", master, str(script_path)] + script_args
     if subprocess.run(cmd, cwd=ROOT, shell=use_shell).returncode != 0:

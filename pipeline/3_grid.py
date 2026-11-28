@@ -5,12 +5,12 @@ Reads the cleaned data from Task 2 and adds a grid cell to every accident, so la
 (per-cell statistics, top 10% hotspots, K-Means, the map) can simply group by Cell_ID.
 
 To run this file on cluster:
-Run 2_clean_data.py first so /accidents_clean.parquet exists
+Run pipeline/2_clean_data.py first so /accidents_clean.parquet exists
 
-run spark-submit --master spark://<your master node name>:<your port number> 3_grid.py
+run spark-submit --master spark://<your master node name>:<your port number> pipeline/3_grid.py
 
 Optional arguments (in order): input path, output path, cell size in degrees, grid cells output path
-    spark-submit ... 3_grid.py /accidents_clean.parquet /accidents_grid.parquet 0.1 /grid_cells.parquet
+    spark-submit --master spark://YOUR_MASTER_HOST:YOUR_MASTER_PORT pipeline/3_grid.py /accidents_clean.parquet /accidents_grid.parquet 0.1 /grid_cells.parquet
 
 Output:
     /accidents_grid.parquet/    every cleaned accident + its grid cell, partitioned by State and Year

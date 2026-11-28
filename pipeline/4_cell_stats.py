@@ -5,12 +5,12 @@ Reads the gridded data from Task 3 and, for every grid cell, calculates accident
 and weather-related statistics. Then ranks cells by accident count and flags the top 10% as hotspots.
 
 To run this file on cluster:
-Run 3_grid.py first so /accidents_grid.parquet exists
+Run pipeline/3_grid.py first so /accidents_grid.parquet exists
 
-    spark-submit --master spark://<your master node name>:<your port number> 4_cell_stats.py
+    spark-submit --master spark://<your master node name>:<your port number> pipeline/4_cell_stats.py
 
 Optional arguments (in order): input path, output folder prefix, last year to include in the hotspot calculation
-    spark-submit ... 4_cell_stats.py /accidents_grid.parquet /cell_stats.parquet 2021
+    spark-submit --master spark://YOUR_MASTER_HOST:YOUR_MASTER_PORT pipeline/4_cell_stats.py /accidents_grid.parquet /cell_stats.parquet 2021 /hotspots.parquet
 
 Output:
     /cell_stats.parquet/   one row per cell with all statistics and Count_Rank / Is_Hotspot

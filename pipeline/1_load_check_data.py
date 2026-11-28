@@ -2,7 +2,7 @@
 Week 12 Task 1: Load the dataset into PySpark and check for missing values, duplicates, and unusual data
 
 Usage:
-    python 01_explore_data.py path/to/US_Accidents_March23.csv
+    spark-submit --master spark://YOUR_MASTER_HOST:YOUR_MASTER_PORT pipeline/1_load_check_data.py /path/to/US_Accidents_March23.csv
 
 Outputs missing_values.csv, which shows percent missing for every column (useful for section 3)
 """
