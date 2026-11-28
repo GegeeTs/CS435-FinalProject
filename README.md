@@ -2,9 +2,9 @@
 
 Analyze historical US accident activity using Apache Spark, geographic grid cells, hotspot rankings, and K-Means clustering.
 
-The current Streamlit application displays grid-based accident statistics and hotspot classifications.
+The Streamlit application displays grid-based accident statistics in two views: Hotspots and Clusters.
 
-## Run the hotspot map
+## Run the map
 
 The map reads exported Spark results. Once those exports are available on the machine running the app, it does not require the full accident CSV or a running Spark cluster.
 
@@ -33,7 +33,14 @@ The hotspot map requires:
 - `grid_cells.parquet/` — cell boundaries and grid size.
 - `cell_stats.parquet/` — accident counts, average severity, rankings, and hotspot flags.
 
-Both datasets must come from a compatible grid and analysis run. Each Spark Parquet dataset is a directory containing part files; preserve the complete directory.
+The **Clusters** view additionally requires:
+
+- `cell_clusters.parquet/` — cluster assignments identified by `Cell_ID`.
+- `kmeans_clusters.csv` — cluster sizes and average feature values.
+
+Keep all files for a view in the same export folder, from the same grid and analysis run. Each Spark Parquet dataset is a directory containing part files; preserve the complete directory.
+
+The Hotspots view works with just the first two datasets. Selecting Clusters also loads the cluster assignments and CSV profiles. The app checks for duplicate or unmatched assignment IDs and checks profile cell and accident totals against the assignments.
 
 Choose **one** of the following setups.
 
@@ -66,7 +73,14 @@ ls -ld "$CS435_EXPORT_DIR/grid_cells.parquet" \
        "$CS435_EXPORT_DIR/cell_stats.parquet"
 ```
 
-Both paths should exist and belong to a compatible grid and analysis run. No copying into the repository is required.
+For the Clusters view, also confirm:
+
+```bash
+ls -ld "$CS435_EXPORT_DIR/cell_clusters.parquet"
+ls -l "$CS435_EXPORT_DIR/kmeans_clusters.csv"
+```
+
+All required paths should exist and belong to the same grid and analysis run. No copying into the repository is required.
 
 This search checks your home directory’s filesystem, **not HDFS**. If no matching exports are found, confirm where the results were saved, export them from HDFS, or obtain them from a teammate.
 
@@ -74,13 +88,15 @@ Set `CS435_EXPORT_DIR` in the same terminal where you launch Streamlit. Restart 
 
 #### Option B: Use the default project folder
 
-Alternatively, place both complete Parquet directories inside `data/hotspots/`:
+Alternatively, place the required exports inside data/hotspots/. To support both views, use:
 
 ```text
 data/
 └── hotspots/
     ├── grid_cells.parquet/
-    └── cell_stats.parquet/
+    ├── cell_stats.parquet/
+    ├── cell_clusters.parquet/
+    └── kmeans_clusters.csv
 ```
 
 This diagram shows the optional default layout. Cloning the repository does not create these datasets.
@@ -112,15 +128,32 @@ Keep the terminal running while using the app. Press `Ctrl+C` in that terminal t
 
 ## Map behavior
 
+Use the **Map view** selector to switch between Hotspots and Clusters. Both views preserve the full set of exported statistics cells and use the actual exported grid boundaries.
+
+### Hotspots
+
 - **Red cells:** hotspots, approximately the top 10% of non-empty cells by accident count. Ties at the cutoff are included.
 - **Gray cells:** other cells with recorded accidents.
 - **Hover:** view the cell ID, accident count, and hotspot status.
 - **Click:** inspect accident count, average severity, count rank, and hotspot status.
-- **Zoom and pan:** explore different geographic areas.
 
-Colors describe recorded accident activity, not traffic-adjusted risk. Unshaded areas are not represented by cells in the selected export.
+### Clusters
 
-The map uses the boundaries stored in the exported dataset. The grid-generation script currently defaults to `0.1°` latitude–longitude cells.
+- **Distinct colors:** K-Means cluster assignments, with a matching legend.
+- **Gray cells:** cells without a cluster assignment, labeled **Not clustered**. Cluster 0 is a valid cluster, not an unassigned value.
+- **Hover:** view the cell ID, cluster assignment, and accident count.
+- **Click:** inspect the cluster assignment, accident count, average severity, count rank, and hotspot status.
+- **Cluster profiles:** compare cell counts, accident totals, mean accidents per cell, mean severity, and mean rain, snow/ice, and fog shares.
+
+The generation example below clusters hotspot cells with complete clustering features. Other cells remain visible as Not clustered. It does not assign every map cell to a cluster.
+
+Cluster numbers are category labels, not a risk ranking. The profile descriptions are calculated from the selected export; do not assume a cluster number has the same meaning in a different run. Weather shares in the profiles are averages of per-cell shares of recorded accidents. Profiles summarize preprocessed clustering inputs, while popups show original cell statistics.
+
+In either view, zoom and pan to explore geographic areas. Colors describe recorded accident patterns, not traffic-adjusted risk. Unshaded areas are not represented by cells in the selected export.
+
+The map uses the boundaries stored in the exported dataset. The grid-generation script currently defaults to `0.1°` latitude–longitude cells, approximately 11 km north–south; east–west width varies with latitude.
+
+Exports are snapshots and do not update automatically when pipeline code changes. Generate a new matching set when the inputs, grid, statistics, or model change. Prefer a new run folder and restart Streamlit after changing `CS435_EXPORT_DIR`. If replacing files in the same folder, clear Streamlit's cache or restart the server to reload them.
 
 ## Generate new results
 
@@ -144,9 +177,9 @@ If results are stored in HDFS, export the required Parquet directories to the ma
 
 The included `data/sample_accidents.csv` is retained for the original sample-map functions. The hotspot map uses the generated Parquet datasets instead.
 
-### Generate the hotspot map datasets
+### Generate the hotspot and cluster map datasets
 
-These steps generate the two Parquet datasets needed by the hotspot map. K-Means is not required for this step.
+These steps generate all four required exports for both map views. If a complete matching export folder is already available, use it directly; you do not need to regenerate results just to run Streamlit.
 
 Before proceeding:
 
@@ -170,7 +203,7 @@ hdfs dfs -ls /
 
 The filesystem address should begin with `hdfs://`.
 
-Run the following block. It creates a separate run folder, stops if a command fails, and exports both map datasets:
+Run the following Bash block. It creates a separate run folder, stops if a command fails, and exports the three Parquet directories and cluster profile CSV. K-Means runs from the new run folder so its CSV reports do not overwrite reports in the project’s `output/` folder:
 
 ```bash
 (
@@ -215,10 +248,34 @@ Run the following block. It creates a separate run folder, stops if a command fa
         all \
         "$CS435_HDFS/hotspots.parquet"
 
+    CS435_PROJECT_ROOT="$(pwd -P)"
+    CS435_LOCAL_RUN="${CS435_EXPORTS%/exports}"
+
+    cs435_submit pipeline/5_kmeans_setup.py \
+        "$CS435_HDFS/hotspots.parquet" \
+        "$CS435_HDFS/kmeans_features.parquet"
+
+    (
+        cd "$CS435_LOCAL_RUN"
+        cs435_submit "$CS435_PROJECT_ROOT/pipeline/6_kmeans.py" \
+            "$CS435_HDFS/kmeans_features.parquet" \
+            "$CS435_HDFS/cell_clusters.parquet" \
+            2-10
+    )
+
     hdfs dfs -get "$CS435_HDFS/grid_cells.parquet" \
         "$CS435_EXPORTS/"
 
     hdfs dfs -get "$CS435_HDFS/cell_stats.parquet" \
+        "$CS435_EXPORTS/"
+
+    hdfs dfs -get "$CS435_HDFS/cell_clusters.parquet" \
+        "$CS435_EXPORTS/"
+
+    cp "$CS435_LOCAL_RUN/output/kmeans_clusters.csv" \
+        "$CS435_EXPORTS/"
+
+    cp "$CS435_LOCAL_RUN/output/kmeans_k_scores.csv" \
         "$CS435_EXPORTS/"
 
     printf '\nExports saved to: %s\n' "$CS435_EXPORTS"
@@ -227,7 +284,7 @@ Run the following block. It creates a separate run folder, stops if a command fa
 )
 ```
 
-This example uses `0.1°` cells and aggregates all available input years. It requests up to four executor cores, 1536 MB per executor, and 4 GB of driver memory; use resource settings permitted by your course allocation.
+This example uses `0.1°` cells and aggregates all available input years. K-Means uses the hotspot cells, tests `k=2` through `k=10`, and selects the best silhouette score. The exported `kmeans_k_scores.csv` is an optional model-evaluation report; the map does not require it. The example requests up to four executor cores, 1536 MB per executor, and 4 GB of driver memory.
 
 After successful completion:
 
