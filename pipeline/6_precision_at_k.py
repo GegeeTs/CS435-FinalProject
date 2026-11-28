@@ -10,12 +10,12 @@ hotspots (top 10% of cells by accident count) in a later test year. Compares two
   2. Baseline: rank cells by the previous year's accident count only.
 
 To run this file on cluster:
-Run 3_grid.py first so /accidents_grid.parquet exists
+Run pipeline/3_grid.py first so /accidents_grid.parquet exists
 
-run spark-submit --master spark://<your master node name>:<your port number> 6_precision_at_k.py
+run spark-submit --master spark://<your master node name>:<your port number> pipeline/6_precision_at_k.py
 
 Optional arguments (in order): input path, output path, test year, decay
-    spark-submit --master spark://<your master node name>:<your port number> 6_precision_at_k.py /accidents_grid.parquet /precision_at_k 2022 0.5
+    spark-submit --master spark://<your master node name>:<your port number> pipeline/6_precision_at_k.py /accidents_grid.parquet /precision_at_k 2022 0.5
 
 Output:
     /precision_at_k/   CSV with Precision@K for each predictor and each K

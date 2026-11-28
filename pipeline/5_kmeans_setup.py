@@ -8,10 +8,10 @@ feature counts equally in the distance calculation.
 To run this file on cluster:
 Run 4_cell_stats.py first (with all years, i.e. no year argument or "all") so /hotspots.parquet exists
 
-    spark-submit --master spark://<your master node name>:<your port number> 5_kmeans_setup.py
+    spark-submit --master spark://<your master node name>:<your port number> pipeline/5_kmeans_setup.py
 
 Optional arguments (in order): input path, output path
-    spark-submit ... 5_kmeans_setup.py /hotspots.parquet /kmeans_features.parquet
+    spark-submit --master spark://YOUR_MASTER_HOST:YOUR_MASTER_PORT pipeline/5_kmeans_setup.py /hotspots.parquet /kmeans_features.parquet
 
 Use /cell_stats.parquet as the input instead to cluster every cell rather than only the hotspots.
 
@@ -21,7 +21,7 @@ Output:
                                 and a "features" vector column (scaled) ready for pyspark.ml.clustering.KMeans
 
 Feature definitions
-(per-cell values come from 4_cell_stats.py, which averages the cleaned accidents from 2_clean_data.py;
+(per-cell values come from pipeline/4_cell_stats.py, which averages the cleaned accidents from pipeline/2_clean_data.py;
 "capped" = clipped to the 1st-99th percentile across cells; every feature is then standardized to
 mean 0 and standard deviation 1 before clustering)
 

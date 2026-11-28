@@ -5,9 +5,9 @@ save the cleaned data in Parquet format
 To run this file on cluster:
 Initialize cluster if not already initialized
 
-run "hdfs dfs -put US_Accidents_March23.csv /"
+run "hdfs dfs -put data/US_Accidents_March23.csv /"
 
-run spark-submit --master spark://<your master node name>:<your port number> 2_clean_data.py
+run spark-submit --master spark://<your master node name>:<your port number> pipeline/2_clean_data.py
 
 Output:
     /accidents_clean.parquet/
