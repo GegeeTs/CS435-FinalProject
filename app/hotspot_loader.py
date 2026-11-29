@@ -56,3 +56,58 @@ def load_hotspot_cells(export_dir):
         )
 
     return cells.drop(columns="_merge").reset_index(drop=True)
+
+CUBE_COLUMNS = [
+    "Cell_ID",
+    "Year",
+    "Time_Of_Day",
+    "Weather_Group",
+    "Accident_Count",
+    "Severity_Sum",
+]
+
+AREA_COLUMNS = ["Cell_ID", "State", "City"]
+
+
+def load_filter_data(export_dir):
+    """Load the pre-aggregated filter data from pipeline/7_filter_data.py.
+
+    Returns (cube, grid):
+      cube: one row per cell / year / time of day / weather group, with the
+            cell's State and City attached for the area filter
+      grid: cell boundaries for drawing the map
+    """
+    export_dir = Path(export_dir).expanduser()
+
+    cube = pd.read_parquet(
+        export_dir / "filter_cube.parquet", columns=CUBE_COLUMNS
+    )
+    areas = pd.read_parquet(
+        export_dir / "cell_areas.parquet", columns=AREA_COLUMNS
+    )
+    grid = pd.read_parquet(
+        export_dir / "grid_cells.parquet", columns=GRID_COLUMNS
+    )
+
+    if cube.empty:
+        raise ValueError("The filter dataset contains no rows.")
+    if areas["Cell_ID"].duplicated().any():
+        raise ValueError("Cell areas contain duplicate cell IDs.")
+
+    cube = cube.merge(areas, on="Cell_ID", how="left")
+    cube["State"] = cube["State"].fillna("(Unknown state)")
+    cube["City"] = cube["City"].fillna("(Unknown city)")
+
+    # Repeated text values are stored as categories, which keeps a cube of
+    # a few million rows small in memory and quick to filter
+    for column in ["Cell_ID", "Time_Of_Day", "Weather_Group", "State", "City"]:
+        cube[column] = cube[column].astype("category")
+    cube["Year"] = cube["Year"].astype("int16")
+
+    missing_bounds = set(cube["Cell_ID"].cat.categories) - set(grid["Cell_ID"])
+    if missing_bounds:
+        raise ValueError(
+            f"{len(missing_bounds)} filter cells have no boundaries."
+        )
+
+    return cube, grid
