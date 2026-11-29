@@ -98,8 +98,7 @@ def load_filter_data(export_dir):
     cube["State"] = cube["State"].fillna("(Unknown state)")
     cube["City"] = cube["City"].fillna("(Unknown city)")
 
-    # Repeated text values are stored as categories, which keeps a cube of
-    # a few million rows small in memory and quick to filter
+
     for column in ["Cell_ID", "Time_Of_Day", "Weather_Group", "State", "City"]:
         cube[column] = cube[column].astype("category")
     cube["Year"] = cube["Year"].astype("int16")

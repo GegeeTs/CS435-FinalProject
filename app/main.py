@@ -60,7 +60,7 @@ try:
     with st.spinner("Loading hotspot data..."):
         cube, _ = get_filter_data(EXPORT_DIR)
     filters_available = True
-        # cells = get_hotspot_cells(EXPORT_DIR)
+
 except FileNotFoundError:
     filters_available = False
 except (OSError, ValueError) as error:
@@ -68,9 +68,6 @@ except (OSError, ValueError) as error:
     st.stop()
 
 if filters_available:
-    # -----------------------------------------------------------------
-    # Sidebar filters
-    # -----------------------------------------------------------------
     st.sidebar.header("Filters")
 
     states = sorted(cube["State"].cat.categories)

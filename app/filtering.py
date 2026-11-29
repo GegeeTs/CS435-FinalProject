@@ -65,14 +65,11 @@ def filter_cells(cube, grid, state=None, city=None, years=None,
     cells["Cell_ID"] = cells["Cell_ID"].astype(str)
     cells["Avg_Severity"] = (cells["Severity_Sum"] / cells["Accident_Count"]).round(3)
 
-    # Rank by accident count; Cell_ID breaks ties so the order never changes
     cells = cells.sort_values(["Accident_Count", "Cell_ID"],
                               ascending=[False, True]).reset_index(drop=True)
     cells["Count_Rank"] = range(1, len(cells) + 1)
 
-    # Same hotspot rule as pipeline/4_cell_stats.py: the cutoff is the count of
-    # the cell at the top-10% position, and every cell with at least that many
-    # accidents counts, so tied cells at the boundary are treated the same
+
     n_hot = int(round(len(cells) * top_fraction))
     if n_hot > 0:
         cutoff = cells["Accident_Count"].iloc[n_hot - 1]

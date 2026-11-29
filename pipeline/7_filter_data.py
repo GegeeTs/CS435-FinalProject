@@ -48,7 +48,7 @@ spark.sparkContext.setLogLevel("WARN")
 df = spark.read.parquet(IN_PATH)
 print(f"Gridded accidents read: {df.count():,}")
 
-# 1. Time of day groups. Rush hours are split out because traffic (and accidents) peak then
+# Time of day groups. Rush hours are split out because traffic (and accidents) peak then
 
 hour = F.col("Hour")
 df = df.withColumn("Time_Of_Day",
@@ -57,7 +57,7 @@ df = df.withColumn("Time_Of_Day",
      .when(hour.between(16, 19), "Evening rush (4-8 PM)")
      .otherwise("Night (8 PM-6 AM)"))
 
-# 2. Filter cube: accident totals for every combination of cell, year, time of day, and weather group.
+# Filter cube: accident totals for every combination of cell, year, time of day, and weather group.
 # Severity_Sum is stored instead of an average, because averages can't be added together after filtering
 # but sums can: average severity = sum of Severity_Sum / sum of Accident_Count over the selected rows.
 # coalesce(1) keeps the output as a single file, which makes copying it to the app simple; the aggregation
@@ -70,7 +70,7 @@ cube = (df.groupBy("Cell_ID", "Year", "Time_Of_Day", "Weather_Group")
 
 cube.coalesce(1).write.mode("overwrite").parquet(CUBE_PATH)
 
-# 3. Cell areas: each cell gets the State and City where most of its accidents happened. A cell is about
+# Cell areas: each cell gets the State and City where most of its accidents happened. A cell is about
 # 11 km across, so it can touch more than one city; using the most common one keeps the city filter simple.
 # Ties are broken alphabetically so reruns give identical output
 
