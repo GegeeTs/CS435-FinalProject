@@ -146,10 +146,16 @@ if filters_available:
 
     first_year = int(cube["Year"].min())
     last_year = int(cube["Year"].max())
-    years = st.sidebar.slider(
-        "Years", first_year, last_year, (first_year, last_year),
-        key="filter_years", disabled=filters_off,
-    )
+    if first_year < last_year:
+        years = st.sidebar.slider(
+            "Years", first_year, last_year, (first_year, last_year),
+            key="filter_years", disabled=filters_off,
+        )
+    else:
+        # A slider needs two different ends, so an export with one year
+        # just shows which year it covers
+        years = (first_year, last_year)
+        st.sidebar.caption(f"Years: {first_year} (the only year in this export)")
 
     time_options = ordered_options(cube["Time_Of_Day"].cat.categories, TIME_OF_DAY_ORDER)
     times = st.sidebar.multiselect(
