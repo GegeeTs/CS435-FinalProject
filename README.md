@@ -2,7 +2,7 @@
 
 Analyze historical US accident activity using Apache Spark, geographic grid cells, hotspot rankings, and K-Means clustering.
 
-The Streamlit application displays grid-based accident statistics in two views: Hotspots and Clusters.
+The Streamlit application displays grid-based accident statistics in two views: Hotspots and Clusters. The Hotspots view can be filtered by state, city, year, time of day, and weather.
 
 ## Run the map
 
@@ -32,6 +32,11 @@ The hotspot map requires:
 
 - `grid_cells.parquet/` — cell boundaries and grid size.
 - `cell_stats.parquet/` — accident counts, average severity, rankings, and hotspot flags.
+
+The **Hotspots filters** additionally require:
+
+- `filter_cube.parquet/` — accident totals per cell, year, time of day, and weather group.
+- `cell_areas.parquet/` — the state and city assigned to each cell.
 
 The **Clusters** view additionally requires:
 
@@ -73,6 +78,13 @@ ls -ld "$CS435_EXPORT_DIR/grid_cells.parquet" \
        "$CS435_EXPORT_DIR/cell_stats.parquet"
 ```
 
+For the Hotspots filters, also confirm:
+
+```bash
+ls -ld "$CS435_EXPORT_DIR/filter_cube.parquet" \
+       "$CS435_EXPORT_DIR/cell_areas.parquet"
+```
+
 For the Clusters view, also confirm:
 
 ```bash
@@ -95,6 +107,8 @@ data/
 └── hotspots/
     ├── grid_cells.parquet/
     ├── cell_stats.parquet/
+    ├── filter_cube.parquet/
+    ├── cell_areas.parquet/
     ├── cell_clusters.parquet/
     └── kmeans_clusters.csv
 ```
@@ -136,6 +150,11 @@ Use the **Map view** selector to switch between Hotspots and Clusters. Both view
 - **Gray cells:** other cells with recorded accidents.
 - **Hover:** view the cell ID, accident count, and hotspot status.
 - **Click:** inspect accident count, average severity, count rank, and hotspot status.
+- **Filters (sidebar):** narrow the map by state, city, year range, time of day, and weather. Choose a state to enable the city list (busiest cities first). The map, metrics, and hotspots update for the selection: hotspots are recalculated as roughly the top 10% of the cells shown, so with no filters they match the exported hotspot ranking.
+- **Time of day groups:** Morning rush (6–10 AM), Midday (10 AM–4 PM), Evening rush (4–8 PM), and Night (8 PM–6 AM), based on each accident's local start time.
+- **City assignment:** each cell belongs to the city where most of its accidents happened, so a city's cells can include nearby suburbs.
+
+The filters use pre-aggregated totals, not individual accident records, so the browser only receives the cells being shown.
 
 ### Clusters
 
@@ -143,6 +162,7 @@ Use the **Map view** selector to switch between Hotspots and Clusters. Both view
 - **Gray cells:** cells without a cluster assignment, labeled **Not clustered**. Cluster 0 is a valid cluster, not an unassigned value.
 - **Hover:** view the cell ID, cluster assignment, and accident count.
 - **Click:** inspect the cluster assignment, accident count, average severity, count rank, and hotspot status.
+- **Filters:** shown but disabled in this view. Clusters were computed from all years combined, so filtering would not change which cluster a cell belongs to. Filter selections are kept for when you switch back to Hotspots.
 - **Cluster profiles:** compare cell counts, accident totals, mean accidents per cell, mean severity, and mean rain, snow/ice, and fog shares.
 
 The generation example below clusters hotspot cells with complete clustering features. Other cells remain visible as Not clustered. It does not assign every map cell to a cluster.
@@ -168,6 +188,7 @@ The pipeline includes:
 - `pipeline/5_kmeans_setup.py` — prepare and standardize clustering features.
 - `pipeline/6_kmeans.py` — fit and evaluate K-Means models.
 - `pipeline/6_precision_at_k.py` — evaluate historical hotspot predictions.
+- `pipeline/7_filter_data.py` — pre-aggregate accidents for the map filters.
 
 `run_all.py` runs the main processing sequence through K-Means. Precision@K evaluation is run separately.
 
@@ -179,7 +200,7 @@ The included `data/sample_accidents.csv` is retained for the original sample-map
 
 ### Generate the hotspot and cluster map datasets
 
-These steps generate all four required exports for both map views. If a complete matching export folder is already available, use it directly; you do not need to regenerate results just to run Streamlit.
+These steps generate all six exports for both map views and the Hotspots filters. If a complete matching export folder is already available, use it directly; you do not need to regenerate results just to run Streamlit.
 
 Before proceeding:
 
@@ -203,7 +224,7 @@ hdfs dfs -ls /
 
 The filesystem address should begin with `hdfs://`.
 
-Run the following Bash block. It creates a separate run folder, stops if a command fails, and exports the three Parquet directories and cluster profile CSV. K-Means runs from the new run folder so its CSV reports do not overwrite reports in the project’s `output/` folder:
+Run the following Bash block. It creates a separate run folder, stops if a command fails, and exports the five Parquet directories and cluster profile CSV. K-Means runs from the new run folder so its CSV reports do not overwrite reports in the project’s `output/` folder:
 
 ```bash
 (
@@ -248,6 +269,11 @@ Run the following Bash block. It creates a separate run folder, stops if a comma
         all \
         "$CS435_HDFS/hotspots.parquet"
 
+    cs435_submit pipeline/7_filter_data.py \
+        "$CS435_HDFS/accidents_grid.parquet" \
+        "$CS435_HDFS/filter_cube.parquet" \
+        "$CS435_HDFS/cell_areas.parquet"
+
     CS435_PROJECT_ROOT="$(pwd -P)"
     CS435_LOCAL_RUN="${CS435_EXPORTS%/exports}"
 
@@ -267,6 +293,12 @@ Run the following Bash block. It creates a separate run folder, stops if a comma
         "$CS435_EXPORTS/"
 
     hdfs dfs -get "$CS435_HDFS/cell_stats.parquet" \
+        "$CS435_EXPORTS/"
+
+    hdfs dfs -get "$CS435_HDFS/filter_cube.parquet" \
+        "$CS435_EXPORTS/"
+
+    hdfs dfs -get "$CS435_HDFS/cell_areas.parquet" \
         "$CS435_EXPORTS/"
 
     hdfs dfs -get "$CS435_HDFS/cell_clusters.parquet" \
